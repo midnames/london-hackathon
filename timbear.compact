@@ -1,0 +1,562 @@
+pragma language_version 0.18;
+import CompactStandardLibrary;
+
+// Constants for fixed-point arithmetic
+// SCALE: 1,000,000 (6 decimal places precision)
+// Example: 1.5 is represented as 1,500,000
+const SCALE: Uint<64> = 1000000;
+
+// EPSILON: tolerance for verification (0.001 = 1000)
+const EPSILON: Uint<64> = 1000;
+
+// Single contract handles all markets
+// Global state
+export ledger totalMarketsCreated: Uint<64>;
+
+export ledger markets: Map<Uint<64>, Market>;
+
+// User positions: marketId -> (userAddress -> position)
+export ledger userPositions: Map<Uint<64>, Map<ZswapCoinPublicKey, UserPosition>>;
+
+// Admin controls
+export ledger adminAddress: ZswapCoinPublicKey;
+export ledger isPaused: Boolean;
+
+
+struct Market {
+    id: Uint<64>;
+    question: Opaque<"string">;
+    creator: ZswapCoinPublicKey;
+    deadline: Uint<64>;
+    
+    // LMSR AMM state
+    liquidityParameter: Uint<64>; // 'b' parameter
+    yesShares: Uint<64>;  // net shares purchased
+    noShares: Uint<64>;
+    
+    // Market status
+    isActive: Boolean;
+    isResolved: Boolean;
+    winningOutcome: Maybe<Boolean>; // None = unresolved, Some(true) = YES wins
+    
+    // Stats
+    totalVolume: Uint<64>;
+    participantCount: Uint<64>;
+}
+
+struct UserPosition {
+    yesShares: Uint<64>;
+    noShares: Uint<64>;
+    totalInvested: Uint<64>;
+    lastTradeTime: Uint<64>;
+}
+
+// Constructor: Initialize contract state
+constructor() {
+    // Set deployer as initial admin
+    adminAddress = ownPublicKey();
+
+    // Initialize as unpaused
+    isPaused = false;
+
+    // Initialize market counter
+    totalMarketsCreated = 0;
+}
+
+export circuit createMarket(
+    question: Opaque<"string">,
+    deadline: Uint<64>,
+    liquidityParam: Uint<64>
+): Uint<64> {
+    // Note: We don't check deadline here because we can't read block time,
+    // only compare. Deadline validity is checked when trading.
+    assert(!isPaused, "System paused");
+    assert(disclose(liquidityParam) > 0, "Liquidity parameter must be positive");
+
+    const marketId = totalMarketsCreated;
+
+    assert(!markets.member(marketId), "Market ID already exists");
+
+    markets.insert(marketId, Market {
+        id: marketId,
+        question: disclose(question),
+        creator: ownPublicKey(),
+        deadline: disclose(deadline),
+        liquidityParameter: disclose(liquidityParam),
+        yesShares: 0,
+        noShares: 0,
+        isActive: true,
+        isResolved: false,
+        winningOutcome: none<Boolean>(),
+        totalVolume: 0,
+        participantCount: 0
+    });
+
+    // Increment market counter
+    totalMarketsCreated = totalMarketsCreated + 1;
+
+    return marketId;
+}
+
+// ===========================================
+//           Math Helper Circuits
+// ===========================================
+
+// Division and modulo witness (pattern from game.compact)
+// Witness provides quotient and remainder, circuit verifies correctness
+witness _divMod(x: Uint<64>, y: Uint<64>): [Uint<64>, Uint<64>];
+
+export circuit div(x: Uint<64>, y: Uint<64>): Uint<64> {
+    const res = disclose(_divMod(x, y));
+    const quotient = res[0];
+    const remainder = res[1];
+    // VERIFY: x must equal y * quotient + remainder, and remainder < y
+    assert(remainder < y && x == y * quotient + remainder, "Invalid divMod witness");
+    return quotient;
+}
+
+export circuit mod(x: Uint<64>, y: Uint<64>): Uint<64> {
+    const res = disclose(_divMod(x, y));
+    const quotient = res[0];
+    const remainder = res[1];
+    // VERIFY: x must equal y * quotient + remainder, and remainder < y
+    assert(remainder < y && x == y * quotient + remainder, "Invalid divMod witness");
+    return remainder;
+}
+
+// Exponential function: e^x (where x is scaled by SCALE)
+// Returns result scaled by SCALE
+// Example: exp(2 * SCALE, SCALE) returns e^2 * SCALE ≈ 7389056
+witness _exp(x: Uint<64>, scale: Uint<64>): Uint<64>;
+
+export circuit exp(x: Uint<64>, scale: Uint<64>): Uint<64> {
+    const result = disclose(_exp(x, scale));
+
+    // VERIFY using Taylor series bounds: e^x = 1 + x + x²/2! + x³/3! + x⁴/4! + ...
+
+    // Special case: e^0 = 1
+    if (x == 0) {
+        assert(result == scale, "exp(0) must equal scale");
+        return result;
+    }
+
+    // Lower bound: e^x >= 1 + x (first two terms of Taylor series)
+    const lowerBound = scale + x;
+    assert(result >= lowerBound, "exp result too small");
+
+    // Upper bound: e^x <= 1 + x + x²/2 + x³/6 + x⁴/24 + x⁵/120
+    // This gives us good verification for reasonable values of x
+    const x2 = div(x * x, scale);
+    const x3 = div(x2 * x, scale);
+    const x4 = div(x3 * x, scale);
+    const x5 = div(x4 * x, scale);
+
+    const term2 = div(x2, 2);
+    const term3 = div(x3, 6);
+    const term4 = div(x4, 24);
+    const term5 = div(x5, 120);
+
+    const upperBound = scale + x + term2 + term3 + term4 + term5 + EPSILON;
+    assert(result <= upperBound, "exp result too large");
+
+    return result;
+}
+
+// Natural logarithm: ln(x) (where x is scaled by SCALE)
+// Returns result scaled by SCALE
+// Example: ln(2.718281828 * SCALE, SCALE) returns 1 * SCALE
+witness _ln(x: Uint<64>, scale: Uint<64>): Uint<64>;
+
+export circuit ln(x: Uint<64>, scale: Uint<64>): Uint<64> {
+    const result = disclose(_ln(x, scale));
+
+    // VERIFY: ln is undefined for non-positive values
+    assert(x > 0, "ln undefined for non-positive values");
+
+    // Special case: ln(1) = 0
+    if (x == scale) {
+        assert(result == 0, "ln(1) must be 0");
+        return result;
+    }
+
+    // VERIFY: e^(ln(x)) should equal x (circular verification with exp)
+    const verification = exp(result, scale);
+
+    // Calculate absolute difference
+    const diff = verification > x ? verification - x : x - verification;
+
+    // Allow small tolerance due to fixed-point arithmetic
+    assert(diff <= EPSILON, "ln verification failed: exp(ln(x)) != x");
+
+    return result;
+}
+
+// ===========================================
+//           LMSR Pricing Circuits
+// ===========================================
+
+// LMSR Cost Function: C(q_yes, q_no) = b * ln(e^(q_yes/b) + e^(q_no/b))
+// This function is built from verified primitives: div, exp, ln
+// All operations are verified, so no additional witness needed
+export circuit lmsrCost(b: Uint<64>, q_yes: Uint<64>, q_no: Uint<64>): Uint<64> {
+    // Step 1: Calculate q_yes/b (scaled)
+    const x = div(q_yes * SCALE, b);
+
+    // Step 2: Calculate q_no/b (scaled)
+    const y = div(q_no * SCALE, b);
+
+    // Step 3: Calculate e^(q_yes/b) - verified exp
+    const exp_x = exp(x, SCALE);
+
+    // Step 4: Calculate e^(q_no/b) - verified exp
+    const exp_y = exp(y, SCALE);
+
+    // Step 5: Sum the exponentials
+    const sum = exp_x + exp_y;
+
+    // Step 6: Calculate ln(sum) - verified ln
+    const ln_sum = ln(sum, SCALE);
+
+    // Step 7: Multiply by b and unscale
+    const cost = div(b * ln_sum, SCALE);
+
+    return cost;
+}
+
+// Calculate current price/probability for YES or NO outcome
+// Price = e^(q/b) / (e^(q_yes/b) + e^(q_no/b))
+// Returns price scaled by SCALE (0 to SCALE represents 0% to 100%)
+export circuit calculatePrice(market: Market, isYes: Boolean): Uint<64> {
+    // Calculate q_yes/b and q_no/b (scaled)
+    const x = div(market.yesShares * SCALE, market.liquidityParameter);
+    const y = div(market.noShares * SCALE, market.liquidityParameter);
+
+    // Calculate exponentials - verified
+    const exp_x = exp(x, SCALE);
+    const exp_y = exp(y, SCALE);
+
+    // Sum of exponentials
+    const sum = exp_x + exp_y;
+
+    // Select numerator based on outcome
+    const numerator = isYes ? exp_x : exp_y;
+
+    // Price = numerator / sum (using verified division)
+    const price = div(numerator * SCALE, sum);
+
+    // VERIFY: price must be in valid range [0, SCALE]
+    assert(price >= 0 && price <= SCALE, "Invalid price range");
+
+    return price;
+}
+
+// Calculate cost to buy shares
+// Cost = C(q_yes + amount, q_no) - C(q_yes, q_no) for YES
+// Cost = C(q_yes, q_no + amount) - C(q_yes, q_no) for NO
+export circuit calculateBuyCost(market: Market, amount: Uint<64>, isYes: Boolean): Uint<64> {
+    assert(amount > 0, "Amount must be positive");
+
+    // Calculate old cost - verified via lmsrCost
+    const oldCost = lmsrCost(
+        market.liquidityParameter,
+        market.yesShares,
+        market.noShares
+    );
+
+    // Calculate new shares after purchase
+    const newYes = isYes ? market.yesShares + amount : market.yesShares;
+    const newNo = isYes ? market.noShares : market.noShares + amount;
+
+    // Calculate new cost - verified via lmsrCost
+    const newCost = lmsrCost(
+        market.liquidityParameter,
+        newYes,
+        newNo
+    );
+
+    // VERIFY: cost should increase when buying
+    assert(newCost >= oldCost, "New cost must be >= old cost");
+
+    const cost = newCost - oldCost;
+
+    // VERIFY: cost should be reasonable (not more than amount * SCALE)
+    // This prevents overflow/unreasonable costs
+    assert(cost <= amount * SCALE, "Cost too high");
+
+    return cost;
+}
+
+// Calculate refund for selling shares
+// Refund = C(q_yes, q_no) - C(q_yes - amount, q_no) for YES
+// Refund = C(q_yes, q_no) - C(q_yes, q_no - amount) for NO
+export circuit calculateSellRefund(market: Market, amount: Uint<64>, isYes: Boolean): Uint<64> {
+    assert(amount > 0, "Amount must be positive");
+
+    // Calculate old cost - verified via lmsrCost
+    const oldCost = lmsrCost(
+        market.liquidityParameter,
+        market.yesShares,
+        market.noShares
+    );
+
+    // Calculate new shares after sale
+    const newYes = isYes ? market.yesShares - amount : market.yesShares;
+    const newNo = isYes ? market.noShares : market.noShares - amount;
+
+    // Calculate new cost - verified via lmsrCost
+    const newCost = lmsrCost(
+        market.liquidityParameter,
+        newYes,
+        newNo
+    );
+
+    // VERIFY: cost should decrease when selling
+    assert(oldCost >= newCost, "Old cost must be >= new cost");
+
+    const refund = oldCost - newCost;
+
+    // VERIFY: refund should be reasonable
+    assert(refund <= amount * SCALE, "Refund too high");
+
+    return refund;
+}
+
+// ===========================================
+//           Trading Circuits
+// ===========================================
+
+// Buy shares in a market (bet YES or NO)
+export circuit buyShares(
+    marketId: Uint<64>,
+    amount: Uint<64>,
+    isYes: Boolean,
+    maxCost: Uint<64>
+): Uint<64> {
+    assert(!isPaused, "System paused");
+    assert(markets.member(disclose(marketId)), "Market does not exist");
+
+    const market = markets.lookup(disclose(marketId));
+
+    // Check market is active
+    assert(market.isActive, "Market not active");
+    assert(!market.isResolved, "Market already resolved");
+
+    // Check deadline hasn't passed
+    assert(!blockTimeGte(market.deadline), "Market deadline passed");
+
+    // Calculate cost using LMSR
+    const cost = calculateBuyCost(market, disclose(amount), disclose(isYes));
+
+    // Verify cost doesn't exceed user's max
+    assert(cost <= disclose(maxCost), "Cost exceeds maximum");
+
+    // Update market shares
+    const updatedMarket = Market {
+        id: market.id,
+        question: market.question,
+        creator: market.creator,
+        deadline: market.deadline,
+        liquidityParameter: market.liquidityParameter,
+        yesShares: disclose(isYes) ? market.yesShares + disclose(amount) : market.yesShares,
+        noShares: disclose(isYes) ? market.noShares : market.noShares + disclose(amount),
+        isActive: market.isActive,
+        isResolved: market.isResolved,
+        winningOutcome: market.winningOutcome,
+        totalVolume: market.totalVolume + cost,
+        participantCount: market.participantCount
+    };
+
+    markets.insert(disclose(marketId), updatedMarket);
+
+    // Update user position
+    const user = ownPublicKey();
+
+    // Initialize market positions map if doesn't exist
+    if (!userPositions.member(disclose(marketId))) {
+        userPositions.insertDefault(disclose(marketId));
+    }
+
+    // Get or create user position
+    const hasPosition = userPositions.lookup(disclose(marketId)).member(user);
+    const oldPosition = hasPosition ?
+        userPositions.lookup(disclose(marketId)).lookup(user) :
+        UserPosition { 0, 0, 0, 0 };
+
+    // Update position
+    const newPosition = UserPosition {
+        yesShares: disclose(isYes) ? oldPosition.yesShares + disclose(amount) : oldPosition.yesShares,
+        noShares: disclose(isYes) ? oldPosition.noShares : oldPosition.noShares + disclose(amount),
+        totalInvested: oldPosition.totalInvested + cost,
+        lastTradeTime: 0
+    };
+
+    userPositions.lookup(disclose(marketId)).insert(user, newPosition);
+
+    return cost;
+}
+
+// Sell shares in a market
+export circuit sellShares(
+    marketId: Uint<64>,
+    amount: Uint<64>,
+    isYes: Boolean,
+    minRefund: Uint<64>
+): Uint<64> {
+    assert(!isPaused, "System paused");
+    assert(markets.member(disclose(marketId)), "Market does not exist");
+
+    const market = markets.lookup(disclose(marketId));
+
+    // Check market is active and not resolved
+    assert(market.isActive, "Market not active");
+    assert(!market.isResolved, "Market already resolved");
+
+    // Check deadline hasn't passed
+    assert(!blockTimeGte(market.deadline), "Market deadline passed");
+
+    // Get user position
+    const user = ownPublicKey();
+    assert(userPositions.member(disclose(marketId)), "No position in this market");
+    assert(userPositions.lookup(disclose(marketId)).member(user), "No position in this market");
+
+    const position = userPositions.lookup(disclose(marketId)).lookup(user);
+
+    // Verify user has enough shares
+    const userShares = disclose(isYes) ? position.yesShares : position.noShares;
+    assert(userShares >= disclose(amount), "Insufficient shares");
+
+    // Calculate refund using LMSR
+    const refund = calculateSellRefund(market, disclose(amount), disclose(isYes));
+
+    // Verify refund meets user's minimum
+    assert(refund >= disclose(minRefund), "Refund below minimum");
+
+    // Update market shares
+    const updatedMarket = Market {
+        id: market.id,
+        question: market.question,
+        creator: market.creator,
+        deadline: market.deadline,
+        liquidityParameter: market.liquidityParameter,
+        yesShares: disclose(isYes) ? market.yesShares - disclose(amount) : market.yesShares,
+        noShares: disclose(isYes) ? market.noShares : market.noShares - disclose(amount),
+        isActive: market.isActive,
+        isResolved: market.isResolved,
+        winningOutcome: market.winningOutcome,
+        totalVolume: market.totalVolume,
+        participantCount: market.participantCount
+    };
+
+    markets.insert(disclose(marketId), updatedMarket);
+
+    // Update user position
+    const newPosition = UserPosition {
+        yesShares: disclose(isYes) ? position.yesShares - disclose(amount) : position.yesShares,
+        noShares: disclose(isYes) ? position.noShares : position.noShares - disclose(amount),
+        totalInvested: position.totalInvested > refund ? position.totalInvested - refund : 0,
+        lastTradeTime: 0
+    };
+
+    userPositions.lookup(disclose(marketId)).insert(user, newPosition);
+
+    return refund;
+}
+
+// ===========================================
+//        Resolution & Claiming Circuits
+// ===========================================
+
+// Resolve a market (admin only)
+export circuit resolveMarket(
+    marketId: Uint<64>,
+    outcome: Boolean
+): [] {
+    // Admin authentication
+    assert(ownPublicKey() == adminAddress, "Only admin can resolve markets");
+
+    assert(markets.member(disclose(marketId)), "Market does not exist");
+
+    const market = markets.lookup(disclose(marketId));
+
+    // Verify market isn't already resolved
+    assert(!market.isResolved, "Market already resolved");
+
+    // Verify deadline has passed
+    assert(blockTimeGte(market.deadline), "Market deadline not reached");
+
+    // Update market state
+    const resolvedMarket = Market {
+        id: market.id,
+        question: market.question,
+        creator: market.creator,
+        deadline: market.deadline,
+        liquidityParameter: market.liquidityParameter,
+        yesShares: market.yesShares,
+        noShares: market.noShares,
+        isActive: false,
+        isResolved: true,
+        winningOutcome: some<Boolean>(disclose(outcome)),
+        totalVolume: market.totalVolume,
+        participantCount: market.participantCount
+    };
+
+    markets.insert(disclose(marketId), resolvedMarket);
+}
+
+// Claim winnings from a resolved market
+export circuit claimWinnings(marketId: Uint<64>): Uint<64> {
+    assert(markets.member(disclose(marketId)), "Market does not exist");
+
+    const market = markets.lookup(disclose(marketId));
+
+    // Verify market is resolved
+    assert(market.isResolved, "Market not resolved yet");
+    assert(market.winningOutcome.is_some, "No winning outcome set");
+
+    // Get user position
+    const user = ownPublicKey();
+    assert(userPositions.member(disclose(marketId)), "No position in this market");
+    assert(userPositions.lookup(disclose(marketId)).member(user), "No position in this market");
+
+    const position = userPositions.lookup(disclose(marketId)).lookup(user);
+
+    // Calculate payout based on winning shares
+    // Each winning share pays out SCALE (representing 1 token)
+    const winningShares = market.winningOutcome.value ?
+        position.yesShares :
+        position.noShares;
+
+    const payout = winningShares * SCALE;
+
+    // Zero out user position (can only claim once)
+    const zeroPosition = UserPosition {
+        0,
+        0,
+        0,
+        0
+    };
+
+    userPositions.lookup(disclose(marketId)).insert(user, zeroPosition);
+
+    return payout;
+}
+
+// ===========================================
+//           Admin Circuits
+// ===========================================
+
+// Pause or unpause the system (admin only)
+export circuit setPaused(paused: Boolean): [] {
+    // Admin authentication
+    assert(ownPublicKey() == adminAddress, "Only admin can pause/unpause");
+
+    isPaused = disclose(paused);
+}
+
+// Transfer admin rights to a new address (admin only)
+export circuit setAdmin(newAdmin: ZswapCoinPublicKey): [] {
+    // Admin authentication
+    assert(ownPublicKey() == adminAddress, "Only admin can transfer admin rights");
+
+    adminAddress = disclose(newAdmin);
+}
