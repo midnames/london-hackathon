@@ -1,2 +1,3 @@
 docs/tree-sitter-compact
 dist/
+node_modules/

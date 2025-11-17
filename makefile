@@ -1,6 +1,6 @@
 
 tcompile:
-	compact compile --skip-zk timbear.compact dist/
+	cd timbear-contract/src && compact compile --skip-zk timbear.compact dist/
 
 compile:
-	compact compile timbear.compact dist/
+	cd timbear-contract/src && compact compile timbear.compact dist/
