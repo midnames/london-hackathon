@@ -1,43 +1,62 @@
 import type { WitnessContext } from "@midnight-ntwrk/compact-runtime";
-import type { Ledger, Witnesses } from "../../../dist/contract/index.cjs";
+import type { Ledger, Witnesses } from "./dist/contract/index.cjs";
 
-function _divMod(x: bigint, y: bigint): [bigint, bigint] {
-  if (y == 0n) {
-    throw new Error("Division by zero");
-  }
+// Define the private state type (empty for this contract)
+export type TimbearPrivateState = Record<string, never>;
 
-  const quotient: bigint = x / y;
-  const remainder = x % y;
+export const witnesses: Witnesses<TimbearPrivateState> = {
+  _divMod(
+    context: WitnessContext<Ledger, TimbearPrivateState>,
+    x: bigint,
+    y: bigint
+  ): [TimbearPrivateState, [bigint, bigint]] {
+    if (y === 0n) {
+      throw new Error("Division by zero");
+    }
 
-  return [quotient, remainder];
-}
+    const quotient = x / y;
+    const remainder = x % y;
 
-function _exp(x: bigint, scale: bigint): bigint {
-  const xFloat = Number(x) / Number(scale);
+    // Return unchanged private state and the result
+    return [context.privateState, [quotient, remainder]];
+  },
 
-  const result = Math.exp(xFloat);
+  _exp(
+    context: WitnessContext<Ledger, TimbearPrivateState>,
+    x: bigint,
+    scale: bigint
+  ): [TimbearPrivateState, bigint] {
+    // Convert to floating point for calculation
+    const xFloat = Number(x) / Number(scale);
 
-  const scaledResult = BigInt(Math.floor(result * Number(scale)));
+    // Calculate e^x using JavaScript's Math.exp
+    const result = Math.exp(xFloat);
 
-  return scaledResult;
-}
-function _ln(x: bigint, scale: bigint): bigint {
-  if (x <= 0n) {
-    throw new Error("Natural logarithm undefined for non-positive values");
-  }
+    // Scale back to fixed-point and convert to bigint
+    const scaledResult = BigInt(Math.floor(result * Number(scale)));
 
-  // Convert to FP
-  const xFloat = Number(x) / Number(scale);
-  const result = Math.log(xFloat);
+    return [context.privateState, scaledResult];
+  },
 
-  // Note: ln can be negative, so we need to handle sign
-  const scaledResult = BigInt(Math.floor(result * Number(scale)));
+  _ln(
+    context: WitnessContext<Ledger, TimbearPrivateState>,
+    x: bigint,
+    scale: bigint
+  ): [TimbearPrivateState, bigint] {
+    if (x <= 0n) {
+      throw new Error("Natural logarithm undefined for non-positive values");
+    }
 
-  return scaledResult;
-}
+    // Convert to floating point for calculation
+    const xFloat = Number(x) / Number(scale);
 
-export const witnesses = {
-  _divMod,
-  _exp,
-  _ln,
+    // Calculate ln(x) using JavaScript's Math.log
+    const result = Math.log(xFloat);
+
+    // Scale back to fixed-point and convert to bigint
+    // Note: ln can be negative, so we need to handle sign
+    const scaledResult = BigInt(Math.floor(result * Number(scale)));
+
+    return [context.privateState, scaledResult];
+  },
 };
