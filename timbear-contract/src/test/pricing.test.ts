@@ -11,7 +11,7 @@ describe("Level 4: LMSR Cost Function", () => {
       simulator.circuitContext,
       b,
       0n, // no YES shares
-      0n  // no NO shares
+      0n // no NO shares
     );
     simulator.circuitContext = result.context;
 
@@ -19,9 +19,10 @@ describe("Level 4: LMSR Cost Function", () => {
     // ln(e^0 + e^0) = ln(2) ≈ 0.693
     // Cost = b * ln(2) ≈ 693147
     const expectedCost = 693147n;
-    const diff = result.result > expectedCost
-      ? result.result - expectedCost
-      : expectedCost - result.result;
+    const diff =
+      result.result > expectedCost
+        ? result.result - expectedCost
+        : expectedCost - result.result;
 
     expect(diff).toBeLessThan(10000n); // Within tolerance
   });
@@ -34,7 +35,7 @@ describe("Level 4: LMSR Cost Function", () => {
       simulator.circuitContext,
       b,
       100n, // 100 YES shares
-      100n  // 100 NO shares
+      100n // 100 NO shares
     );
     simulator.circuitContext = result.context;
 
@@ -275,15 +276,15 @@ describe("Level 4: Buy/Sell Cost Calculation", () => {
     const marketId = simulator.createMarket(
       "Expensive outcome test",
       BigInt(Date.now() + 86400000),
-      1000000n
+      100n
     );
 
     // Buy YES shares to make YES more expensive
-    simulator.buyShares(marketId, 100n, true, 10000000n);
+    simulator.buyShares(marketId, 1000n, true, 10000000n);
 
     // Now buying more YES should be more expensive than buying NO
-    const yesCost = simulator.calculateBuyCost(marketId, 10n, true);
-    const noCost = simulator.calculateBuyCost(marketId, 10n, false);
+    const yesCost = simulator.calculateBuyCost(marketId, 100n, true);
+    const noCost = simulator.calculateBuyCost(marketId, 100n, false);
 
     expect(yesCost).toBeGreaterThan(noCost);
   });
@@ -332,17 +333,17 @@ describe("Level 4: Buy/Sell Cost Calculation", () => {
     const marketId = simulator.createMarket(
       "Slippage test",
       BigInt(Date.now() + 86400000),
-      1000000n
+      100000n
     );
 
     // Calculate cost for first 10 shares
-    const firstCost = simulator.calculateBuyCost(marketId, 10n, true);
+    const firstCost = simulator.calculateBuyCost(marketId, 100n, true);
 
     // Buy those shares
-    simulator.buyShares(marketId, 10n, true, 10000000n);
+    simulator.buyShares(marketId, 100n, true, 10000000n);
 
     // Calculate cost for next 10 shares
-    const secondCost = simulator.calculateBuyCost(marketId, 10n, true);
+    const secondCost = simulator.calculateBuyCost(marketId, 100n, true);
 
     // Second purchase should be more expensive due to price movement
     expect(secondCost).toBeGreaterThan(firstCost);

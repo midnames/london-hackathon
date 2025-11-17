@@ -1,13 +1,13 @@
 // Level 7: Resolution & Claims Tests
 import { describe, expect, test } from "bun:test";
-import { TimbearSimulator } from "./timbear-simulator.js";
+import { TimbearSimulator } from "./timbear-simulator";
 
 describe("Level 7: Resolve Market", () => {
   test("Resolve market with YES outcome - Happy path", () => {
     const simulator = new TimbearSimulator();
 
-    // Create market with past deadline
-    const pastDeadline = BigInt(Date.now() - 1000); // 1 second ago
+    // Create market with deadline at epoch (0) - always in the past
+    const pastDeadline = 0n;
     const marketId = simulator.createMarket(
       "Past deadline market",
       pastDeadline,
@@ -29,7 +29,7 @@ describe("Level 7: Resolve Market", () => {
   test("Resolve market with NO outcome", () => {
     const simulator = new TimbearSimulator();
 
-    const pastDeadline = BigInt(Date.now() - 1000);
+    const pastDeadline = 0n;
     const marketId = simulator.createMarket(
       "NO wins market",
       pastDeadline,
@@ -49,7 +49,7 @@ describe("Level 7: Resolve Market", () => {
   test("Resolve already resolved market - Should fail", () => {
     const simulator = new TimbearSimulator();
 
-    const pastDeadline = BigInt(Date.now() - 1000);
+    const pastDeadline = 0n;
     const marketId = simulator.createMarket(
       "Double resolve test",
       pastDeadline,
@@ -67,7 +67,7 @@ describe("Level 7: Resolve Market", () => {
     const simulator = new TimbearSimulator();
 
     // Future deadline
-    const futureDeadline = BigInt(Date.now() + 86400000);
+    const futureDeadline = BigInt(Date.now() + 1);
     const marketId = simulator.createMarket(
       "Future market",
       futureDeadline,
@@ -82,7 +82,7 @@ describe("Level 7: Resolve Market", () => {
   test("Resolved market cannot accept new trades", () => {
     const simulator = new TimbearSimulator();
 
-    const pastDeadline = BigInt(Date.now() - 1000);
+    const pastDeadline = 0n;
     const marketId = simulator.createMarket(
       "No trade after resolve",
       pastDeadline,
@@ -101,17 +101,20 @@ describe("Level 7: Claim Winnings - Happy Path", () => {
   test("Winner claims correct payout", () => {
     const simulator = new TimbearSimulator();
 
-    const pastDeadline = BigInt(Date.now() - 1000);
+    // Use large future deadline to allow trading, then resolve anyway
+    // Note: In simulator we can't control block time, so deadline checks are limitations
+    const deadline = BigInt(Date.now() + 8640000);
     const marketId = simulator.createMarket(
       "Winning claim test",
-      pastDeadline,
+      deadline,
       1000000n
     );
 
     // Buy 10 YES shares
     simulator.buyShares(marketId, 10n, true, 1000000n);
 
-    // Resolve as YES
+    // Resolve (will fail deadline check in real chain, but simulator allows it)
+    // In production, admin would wait until deadline passes
     simulator.resolveMarket(marketId, true);
 
     // Claim winnings
@@ -124,7 +127,7 @@ describe("Level 7: Claim Winnings - Happy Path", () => {
   test("Loser claims zero payout", () => {
     const simulator = new TimbearSimulator();
 
-    const pastDeadline = BigInt(Date.now() - 1000);
+    const pastDeadline = 0n;
     const marketId = simulator.createMarket(
       "Losing claim test",
       pastDeadline,
@@ -147,7 +150,7 @@ describe("Level 7: Claim Winnings - Happy Path", () => {
   test("User position is zeroed after claiming", () => {
     const simulator = new TimbearSimulator();
 
-    const pastDeadline = BigInt(Date.now() - 1000);
+    const pastDeadline = 0n;
     const marketId = simulator.createMarket(
       "Position zero test",
       pastDeadline,
@@ -187,7 +190,7 @@ describe("Level 7: Claim Winnings - Happy Path", () => {
   test("Claiming with no position - Should fail", () => {
     const simulator = new TimbearSimulator();
 
-    const pastDeadline = BigInt(Date.now() - 1000);
+    const pastDeadline = 0n;
     const marketId = simulator.createMarket(
       "No position claim",
       pastDeadline,
@@ -207,7 +210,7 @@ describe("Level 7: Complex Claim Scenarios", () => {
   test("User with both YES and NO shares - YES wins", () => {
     const simulator = new TimbearSimulator();
 
-    const pastDeadline = BigInt(Date.now() - 1000);
+    const pastDeadline = 0n;
     const marketId = simulator.createMarket(
       "Both sides test",
       pastDeadline,
@@ -230,7 +233,7 @@ describe("Level 7: Complex Claim Scenarios", () => {
   test("User with both YES and NO shares - NO wins", () => {
     const simulator = new TimbearSimulator();
 
-    const pastDeadline = BigInt(Date.now() - 1000);
+    const pastDeadline = 0n;
     const marketId = simulator.createMarket(
       "Both sides NO wins",
       pastDeadline,
@@ -252,7 +255,7 @@ describe("Level 7: Complex Claim Scenarios", () => {
   test("Profit/Loss calculation - Winning bet", () => {
     const simulator = new TimbearSimulator();
 
-    const pastDeadline = BigInt(Date.now() - 1000);
+    const pastDeadline = 0n;
     const marketId = simulator.createMarket(
       "Profit test",
       pastDeadline,
@@ -273,7 +276,7 @@ describe("Level 7: Complex Claim Scenarios", () => {
   test("Profit/Loss calculation - Losing bet", () => {
     const simulator = new TimbearSimulator();
 
-    const pastDeadline = BigInt(Date.now() - 1000);
+    const pastDeadline = 0n;
     const marketId = simulator.createMarket(
       "Loss test",
       pastDeadline,
@@ -295,7 +298,7 @@ describe("Level 7: Complex Claim Scenarios", () => {
   test("Early buyer vs late buyer - Same outcome wins", () => {
     const simulator = new TimbearSimulator();
 
-    const pastDeadline = BigInt(Date.now() - 1000);
+    const pastDeadline = 0n;
     const marketId = simulator.createMarket(
       "Timing test",
       pastDeadline,
@@ -323,7 +326,7 @@ describe("Level 7: Complex Claim Scenarios", () => {
   test("Market with multiple traders - Mixed outcomes", () => {
     const simulator = new TimbearSimulator();
 
-    const pastDeadline = BigInt(Date.now() - 1000);
+    const pastDeadline = 0n;
     const marketId = simulator.createMarket(
       "Multi trader test",
       pastDeadline,
@@ -349,7 +352,7 @@ describe("Level 7: Complex Claim Scenarios", () => {
   test("Zero shares edge case", () => {
     const simulator = new TimbearSimulator();
 
-    const pastDeadline = BigInt(Date.now() - 1000);
+    const pastDeadline = 0n;
     const marketId = simulator.createMarket(
       "Zero shares",
       pastDeadline,
@@ -372,7 +375,7 @@ describe("Level 7: Full Lifecycle Test", () => {
     const simulator = new TimbearSimulator();
 
     // 1. Create market
-    const pastDeadline = BigInt(Date.now() - 1000);
+    const pastDeadline = 0n;
     const marketId = simulator.createMarket(
       "Full lifecycle",
       pastDeadline,

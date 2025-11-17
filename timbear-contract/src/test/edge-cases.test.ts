@@ -84,7 +84,12 @@ describe("Level 9: Edge Cases - Large Values", () => {
     );
 
     const largeAmount = 1000n;
-    const cost = simulator.buyShares(marketId, largeAmount, true, 100000000000n);
+    const cost = simulator.buyShares(
+      marketId,
+      largeAmount,
+      true,
+      100000000000n
+    );
 
     expect(cost).toBeGreaterThan(0n);
 
@@ -195,12 +200,13 @@ describe("Level 9: Economic Invariants", () => {
       const ledger = simulator.getLedger();
       const market = ledger.markets.lookup(marketId);
 
-      const sellRefundResult = simulator.contract.impureCircuits.calculateSellRefund(
-        simulator.circuitContext,
-        market,
-        amount,
-        true
-      );
+      const sellRefundResult =
+        simulator.contract.impureCircuits.calculateSellRefund(
+          simulator.circuitContext,
+          market,
+          amount,
+          true
+        );
       simulator.circuitContext = sellRefundResult.context;
 
       // Buy cost should always be > sell refund (no instant profit)
@@ -423,11 +429,7 @@ describe("Level 9: Full Lifecycle Stress Test", () => {
     // Create markets
     for (let i = 0; i < numMarkets; i++) {
       markets.push(
-        simulator.createMarket(
-          `Lifecycle market ${i}`,
-          pastDeadline,
-          1000000n
-        )
+        simulator.createMarket(`Lifecycle market ${i}`, pastDeadline, 1000000n)
       );
     }
 

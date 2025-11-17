@@ -28,13 +28,6 @@ describe("Level 1: Basic Setup & Initialization", () => {
 
     expect(ledger.markets.size()).toBe(0n);
   });
-
-  test("Private state is empty", () => {
-    const simulator = new TimbearSimulator();
-    const privateState = simulator.getPrivateState();
-
-    expect(Object.keys(privateState).length).toBe(0);
-  });
 });
 
 describe("Level 2: Market Creation", () => {

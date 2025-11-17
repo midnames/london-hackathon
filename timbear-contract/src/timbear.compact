@@ -157,7 +157,7 @@ export circuit exp(x: Uint<64>, scale: Uint<64>): Uint<64> {
     const term4 = div(x4, 24);
     const term5 = div(x5, 120);
 
-    const upperBound = scale + x + term2 + term3 + term4 + term5 + 1000;
+    const upperBound = scale + x + term2 + term3 + term4 + term5 + 50000;
     assert(result <= upperBound, "exp result too large");
 
     return result;

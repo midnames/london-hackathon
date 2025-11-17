@@ -1,6 +1,6 @@
 // Level 3: Math Helper Tests
 import { describe, expect, test } from "bun:test";
-import { TimbearSimulator } from "./timbear-simulator.js";
+import { TimbearSimulator } from "./timbear-simulator";
 
 describe("Level 3: Math Helpers - Division and Modulo", () => {
   test("Division with exact result", () => {
@@ -117,9 +117,10 @@ describe("Level 3: Math Helpers - Exponential Function", () => {
 
     // Allow some tolerance for fixed-point arithmetic
     const expectedE = 2718281n;
-    const diff = result.result > expectedE
-      ? result.result - expectedE
-      : expectedE - result.result;
+    const diff =
+      result.result > expectedE
+        ? result.result - expectedE
+        : expectedE - result.result;
 
     expect(diff).toBeLessThan(1000n); // Within 0.001
   });
@@ -137,9 +138,10 @@ describe("Level 3: Math Helpers - Exponential Function", () => {
     simulator.circuitContext = result.context;
 
     const expectedE2 = 7389056n;
-    const diff = result.result > expectedE2
-      ? result.result - expectedE2
-      : expectedE2 - result.result;
+    const diff =
+      result.result > expectedE2
+        ? result.result - expectedE2
+        : expectedE2 - result.result;
 
     expect(diff).toBeLessThan(10000n); // Within 0.01
   });
@@ -204,9 +206,8 @@ describe("Level 3: Math Helpers - Natural Logarithm", () => {
     simulator.circuitContext = result.context;
 
     // Result should be close to 1000000 (1.0 scaled)
-    const diff = result.result > scale
-      ? result.result - scale
-      : scale - result.result;
+    const diff =
+      result.result > scale ? result.result - scale : scale - result.result;
 
     expect(diff).toBeLessThan(1000n); // Within 0.001
   });
@@ -262,9 +263,10 @@ describe("Level 3: Math Helpers - Natural Logarithm", () => {
     simulator.circuitContext = expResult.context;
 
     // Should get back approximately 5.0
-    const diff = expResult.result > testValue
-      ? expResult.result - testValue
-      : testValue - expResult.result;
+    const diff =
+      expResult.result > testValue
+        ? expResult.result - testValue
+        : testValue - expResult.result;
 
     expect(diff).toBeLessThan(2000n); // Within 0.002 tolerance
   });
@@ -282,9 +284,10 @@ describe("Level 3: Math Helpers - Natural Logarithm", () => {
 
     // ln(2) ≈ 0.693147 (scaled: 693147)
     const expectedLn2 = 693147n;
-    const diff = result.result > expectedLn2
-      ? result.result - expectedLn2
-      : expectedLn2 - result.result;
+    const diff =
+      result.result > expectedLn2
+        ? result.result - expectedLn2
+        : expectedLn2 - result.result;
 
     expect(diff).toBeLessThan(1000n); // Within 0.001
   });
