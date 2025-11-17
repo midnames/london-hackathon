@@ -1,6 +1,9 @@
+.DEFAULT_GOAL: tcompile
 
 tcompile:
-	cd timbear-contract/src && compact compile --skip-zk timbear.compact src/dist
+	$(MAKE) -C timbear-contract/src tcompile
 
 compile:
-	cd timbear-contract/src && compact compile timbear.compact src/dist
+	$(MAKE) -C timbear-contract/src compile
+
+.PHONY: tcompile compile
