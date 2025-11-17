@@ -4,6 +4,17 @@
   "devDependencies": {
     "@types/bun": "latest"
   },
+  "scripts": {
+    "test:all": "bun test",
+    "test:coverage": "bun test --coverage",
+    "test:basic": "bun test basic.test.ts",
+    "test:math": "bun test math.test.ts",
+    "test:pricing": "bun test pricing.test.ts",
+    "test:trading": "bun test trading.test.ts",
+    "test:resolution": "bun test resolution.test.ts",
+    "test:admin": "bun test admin.test.ts",
+    "test:edge-cases": "bun test edge.cases.test.ts"
+  },
   "peerDependencies": {
     "typescript": "^5"
   }

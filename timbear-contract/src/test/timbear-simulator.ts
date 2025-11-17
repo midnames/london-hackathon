@@ -32,6 +32,10 @@ export class TimbearSimulator {
     return ledger(this.circuitContext.transactionContext.state);
   }
 
+  public getPrivateState(): TimbearPrivateState {
+    return this.circuitContext.currentPrivateState;
+  }
+
   public createMarket(
     question: string,
     deadline: bigint,
