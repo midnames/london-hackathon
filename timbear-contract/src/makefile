@@ -1,4 +1,4 @@
-.DEFAULT_GOAL: tcompile
+.DEFAULT_GOAL := tcompile
 
 tcompile:
 	compact compile --skip-zk timbear.compact dist

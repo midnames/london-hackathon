@@ -4,7 +4,7 @@ import {
   sampleContractAddress,
   constructorContext,
 } from "@midnight-ntwrk/compact-runtime";
-import { Contract, type Ledger, ledger } from "../src/dist/contract/index.cjs";
+import { Contract, type Ledger, ledger } from "../dist/contract/index.cjs";
 import { witnesses, type TimbearPrivateState } from "../witnesses.js";
 export class TimbearSimulator {
   readonly contract: Contract<TimbearPrivateState>;
