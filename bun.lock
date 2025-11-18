@@ -5,6 +5,8 @@
       "name": "london-hackathon",
       "dependencies": {
         "@midnight-ntwrk/compact-runtime": "^0.9.0",
+        "@midnight-ntwrk/midnight-js-network-id": "^3.0.0-alpha.3",
+        "@midnight-ntwrk/midnight-js-types": "^3.0.0-alpha.3",
       },
       "devDependencies": {
         "@types/bun": "latest",
@@ -16,6 +18,10 @@
   },
   "packages": {
     "@midnight-ntwrk/compact-runtime": ["@midnight-ntwrk/compact-runtime@0.9.0", "", { "dependencies": { "@midnight-ntwrk/onchain-runtime": "^0.3.0", "@types/object-inspect": "^1.8.1", "object-inspect": "^1.12.3" } }, "sha512-Dsms+SWRWlaTIay4SO7ITxTJvo8lgEKkMss+dQnIZDnEoCEO5lHTSj4TckBAvyYSWm4KElN3tir/MVm5hHgfDA=="],
+
+    "@midnight-ntwrk/midnight-js-network-id": ["@midnight-ntwrk/midnight-js-network-id@3.0.0-alpha.3", "", {}, "sha512-/z29ZIDbnXFoKWnryv6J5bvNyXVXFdo8bZPIz+zTDKcWZhaedJpDxUMjcuCmJr0JOMXo3shtY1Xj/6DT/JQhpg=="],
+
+    "@midnight-ntwrk/midnight-js-types": ["@midnight-ntwrk/midnight-js-types@3.0.0-alpha.3", "", { "dependencies": { "rxjs": "^7.5.0" } }, "sha512-yisLKCQ5FWlJZFFPMc3D75ibPo3g9b/WPncU8rw81YsGoxRN7RadY0FJS7psTLlhxPazrQ2B4A2s5OXEs7555w=="],
 
     "@midnight-ntwrk/onchain-runtime": ["@midnight-ntwrk/onchain-runtime@0.3.0", "", {}, "sha512-vZWPoz7MhXO5UgWZET50g7APOcT5dbAfADDcrSreeOagV8lj7JJzlnYIIhrcUaMOv+NHWxPaUcJUYUkmu9LoTA=="],
 
@@ -32,6 +38,10 @@
     "csstype": ["csstype@3.2.3", "", {}, "sha512-z1HGKcYy2xA8AGQfwrn0PAy+PB7X/GSj3UVJW9qKyn43xWa+gl5nXmU4qqLMRzWVLFC8KusUX8T/0kCiOYpAIQ=="],
 
     "object-inspect": ["object-inspect@1.13.4", "", {}, "sha512-W67iLl4J2EXEGTbfeHCffrjDfitvLANg0UlX3wFUUSTx92KXRFegMHUVgSqE+wvhAbi4WqjGg9czysTV2Epbew=="],
+
+    "rxjs": ["rxjs@7.8.2", "", { "dependencies": { "tslib": "^2.1.0" } }, "sha512-dhKf903U/PQZY6boNNtAGdWbG85WAbjT/1xYoZIC7FAY0yWapOBQVsVrDl58W86//e1VpMNBtRV4MaXfdMySFA=="],
+
+    "tslib": ["tslib@2.8.1", "", {}, "sha512-oJFu94HQb+KVduSUQL7wnpmqnfmLsOA/nAh6b6EH0wCEoK0/mPeXU6c3wKDV83MkOuHPRHtSXKKU99IBazS/2w=="],
 
     "typescript": ["typescript@5.9.3", "", { "bin": { "tsc": "bin/tsc", "tsserver": "bin/tsserver" } }, "sha512-jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw=="],
 
