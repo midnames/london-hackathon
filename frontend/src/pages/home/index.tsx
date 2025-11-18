@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom';
-import { Wallet } from 'lucide-react';
+import { Activity, Shield, Waves, Wallet } from 'lucide-react';
 import { ModeToggle } from '@/components/mode-toggle';
 
 export function Home() {
@@ -11,6 +11,24 @@ export function Home() {
       description: 'Connect and manage your digital wallet',
       icon: <Wallet className="w-10 h-10 text-blue-600" />,
       path: '/wallet-ui'
+    },
+    {
+      title: 'Market Terminal',
+      description: 'Trade with privacy on the Midnight Market',
+      icon: <Activity className="w-10 h-10 text-cyan-400" />,
+      path: '/market/1'
+    },
+    {
+      title: 'Shadow Book',
+      description: 'Track shielded positions until settlement',
+      icon: <Shield className="w-10 h-10 text-purple-400" />,
+      path: '/portfolio'
+    },
+    {
+      title: 'The Tape',
+      description: 'Anonymized stream of shielded executions',
+      icon: <Waves className="w-10 h-10 text-emerald-400" />,
+      path: '/tape'
     },
   ];
 
