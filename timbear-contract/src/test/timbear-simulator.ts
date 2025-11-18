@@ -142,4 +142,44 @@ export class TimbearSimulator {
     );
     this.circuitContext = result.context;
   }
+
+  public exp(x: bigint, scale: bigint): bigint {
+    const result = this.contract.impureCircuits.exp(
+      this.circuitContext,
+      x,
+      scale
+    );
+    this.circuitContext = result.context;
+    return result.result;
+  }
+
+  public ln(x: bigint, scale: bigint): bigint {
+    const result = this.contract.impureCircuits.ln(
+      this.circuitContext,
+      x,
+      scale
+    );
+    this.circuitContext = result.context;
+    return result.result;
+  }
+
+  public div(x: bigint, y: bigint): bigint {
+    const result = this.contract.impureCircuits.div(
+      this.circuitContext,
+      x,
+      y
+    );
+    this.circuitContext = result.context;
+    return result.result;
+  }
+
+  public mod(x: bigint, y: bigint): bigint {
+    const result = this.contract.impureCircuits.mod(
+      this.circuitContext,
+      x,
+      y
+    );
+    this.circuitContext = result.context;
+    return result.result;
+  }
 }
