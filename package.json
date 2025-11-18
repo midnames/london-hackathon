@@ -3,6 +3,17 @@
   "module": "index.ts",
   "type": "module",
   "private": true,
+  "workspaces": [
+    "frontend",
+    "timbear-contract"
+  ],
+  "scripts": {
+    "setup": "make compile && cd frontend && bun run copy-contract-keys",
+    "setup:fast": "make tcompile && cd frontend && bun run copy-contract-keys",
+    "dev": "cd frontend && bun run dev",
+    "build": "make compile && cd frontend && bun run build",
+    "test": "make test"
+  },
   "devDependencies": {
     "@types/bun": "latest"
   },
@@ -10,9 +21,23 @@
     "typescript": "^5"
   },
   "dependencies": {
-    "@midnight-ntwrk/compact-runtime": "^0.9.0",
-    "@midnight-ntwrk/midnight-js-contracts": "^3.0.0-alpha.3",
-    "@midnight-ntwrk/midnight-js-network-id": "^3.0.0-alpha.3",
-    "@midnight-ntwrk/midnight-js-types": "^3.0.0-alpha.3"
+    "@midnight-ntwrk/compact-runtime": "0.9.0",
+    "@midnight-ntwrk/ledger": "4.0.0",
+    "@midnight-ntwrk/midnight-js-contracts": "2.0.2",
+    "@midnight-ntwrk/midnight-js-fetch-zk-config-provider": "2.0.2",
+    "@midnight-ntwrk/midnight-js-http-client-proof-provider": "2.0.2",
+    "@midnight-ntwrk/midnight-js-indexer-public-data-provider": "2.0.2",
+    "@midnight-ntwrk/midnight-js-level-private-state-provider": "2.0.2",
+    "@midnight-ntwrk/midnight-js-network-id": "2.0.2",
+    "@midnight-ntwrk/midnight-js-node-zk-config-provider": "2.0.2",
+    "@midnight-ntwrk/midnight-js-types": "2.0.2",
+    "@midnight-ntwrk/wallet": "5.0.0",
+    "@midnight-ntwrk/wallet-api": "5.0.0",
+    "@midnight-ntwrk/wallet-sdk-address-format": "2.0.0",
+    "@midnight-ntwrk/wallet-sdk-hd": "2.0.0",
+    "@midnight-ntwrk/zswap": "4.0.0",
+    "bip39": "^3.1.0",
+    "fp-ts": "^2.16.9",
+    "pino": "9.7.0"
   }
 }

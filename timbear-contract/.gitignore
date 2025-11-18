@@ -6,6 +6,13 @@ out
 dist
 *.tgz
 
+# Midnight contract build artifacts
+src/dist/
+src/dist/keys/
+src/dist/zkir/
+src/dist/contract/
+src/dist/compiler/
+
 # code coverage
 coverage
 *.lcov

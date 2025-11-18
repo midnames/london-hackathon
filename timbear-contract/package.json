@@ -1,6 +1,15 @@
 {
-  "name": "timbear-simulator",
+  "name": "@meshsdk/timbear-contract",
+  "version": "0.0.1",
   "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/dist/contract/index.cjs",
+    "./contract": "./src/dist/contract/index.cjs",
+    "./keys": "./src/dist/keys",
+    "./zkir": "./src/dist/zkir",
+    "./compiler": "./src/dist/compiler"
+  },
   "devDependencies": {
     "@types/bun": "latest"
   },
