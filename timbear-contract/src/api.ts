@@ -1,5 +1,6 @@
 import type { PublicDataProvider } from "@midnight-ntwrk/midnight-js-types";
 import type { WitnessContext } from "@midnight-ntwrk/compact-runtime";
+import type { ContractProviders } from "@midnight-ntwrk/midnight-js-contracts";
 import {
   Contract,
   type Ledger,
@@ -26,6 +27,7 @@ import {
   getTotalLiquidity,
   isMarketTradeable,
 } from "./utils/helpers";
+import * as operations from "./timbear-operations.js";
 
 /**
  * Configuration for the Timbear client
@@ -37,6 +39,10 @@ export interface TimbearClientConfig {
   contractAddress?: string;
   /** Private state for the client */
   privateState?: TimbearPrivateState;
+  /** Contract providers for write operations (optional) */
+  contractProviders?: ContractProviders<
+    typeof operations.timbearContractInstance
+  >;
 }
 
 /**
@@ -347,7 +353,10 @@ export class TimbearClient {
     const positions: UserPositionWithMarket[] = [];
     const key = toZswapPublicKey(userPublicKey);
 
-    for (const [marketId, marketPositions] of currentLedger.userPositions) {
+    for (const [
+      marketId,
+      marketPositions,
+    ] of currentLedger.userPositions as any) {
       if (marketPositions.member(key)) {
         const position = marketPositions.lookup(key);
         const market = currentLedger.markets.lookup(marketId);
@@ -512,8 +521,7 @@ export class TimbearClient {
   /**
    * Create a new prediction market
    *
-   * NOTE: In production, this would submit a transaction via wallet/signer.
-   * This is a simplified version for demonstration.
+   * Requires contractProviders to be configured in TimbearClientConfig.
    *
    * @param params - Market creation parameters
    * @returns Result with new market ID
@@ -521,6 +529,16 @@ export class TimbearClient {
   async createMarket(
     params: CreateMarketParams
   ): Promise<Result<CreateMarketResult>> {
+    // Check if providers are configured
+    if (!this.config.contractProviders || !this.config.contractAddress) {
+      return failure(
+        new NetworkError(
+          "Contract providers and address required for write operations. " +
+            "Pass contractProviders in TimbearClientConfig."
+        )
+      );
+    }
+
     // Validation
     if (!params.question || params.question.trim().length === 0) {
       return failure(new InvalidParameterError("question", "Cannot be empty"));
@@ -540,25 +558,34 @@ export class TimbearClient {
       return failure(new ContractPausedError());
     }
 
-    // In production, this would submit a transaction
-    // For now, return a placeholder
-    return wrapAsync(async () => {
-      // This would call the contract's createMarket circuit
-      throw new Error(
-        "Transaction submission not implemented - requires wallet/signer integration"
-      );
-    });
+    // Use operations to submit transaction
+    return operations.createMarket(
+      params.question,
+      params.deadline,
+      params.liquidityParameter,
+      this.config.contractAddress,
+      this.config.contractProviders
+    );
   }
 
   /**
    * Buy shares in a market
    *
-   * NOTE: Requires wallet/signer integration for production use.
+   * Requires contractProviders to be configured in TimbearClientConfig.
    *
    * @param params - Buy parameters
    * @returns Result with cost paid
    */
   async buyShares(params: BuySharesParams): Promise<Result<BuySharesResult>> {
+    // Check if providers are configured
+    if (!this.config.contractProviders || !this.config.contractAddress) {
+      return failure(
+        new NetworkError(
+          "Contract providers and address required for write operations"
+        )
+      );
+    }
+
     // Validation
     const marketResult = await this.getMarket(params.marketId);
     if (!marketResult.success) return marketResult;
@@ -576,18 +603,28 @@ export class TimbearClient {
       );
     }
 
-    // In production, submit transaction
-    return wrapAsync(async () => {
-      throw new Error(
-        "Transaction submission not implemented - requires wallet/signer integration"
-      );
+    // Use operations to submit transaction
+    const result = await operations.buyShares(
+      params.marketId,
+      params.amount,
+      params.isYes,
+      params.maxCost,
+      this.config.contractAddress,
+      this.config.contractProviders
+    );
+
+    if (!result.success) return result;
+
+    return success({
+      cost: result.data.cost,
+      sharesPurchased: params.amount,
     });
   }
 
   /**
    * Sell shares in a market
    *
-   * NOTE: Requires wallet/signer integration for production use.
+   * Requires contractProviders to be configured in TimbearClientConfig.
    *
    * @param params - Sell parameters
    * @returns Result with refund received
@@ -595,6 +632,15 @@ export class TimbearClient {
   async sellShares(
     params: SellSharesParams
   ): Promise<Result<SellSharesResult>> {
+    // Check if providers are configured
+    if (!this.config.contractProviders || !this.config.contractAddress) {
+      return failure(
+        new NetworkError(
+          "Contract providers and address required for write operations"
+        )
+      );
+    }
+
     // Validation
     const marketResult = await this.getMarket(params.marketId);
     if (!marketResult.success) return marketResult;
@@ -605,18 +651,28 @@ export class TimbearClient {
       );
     }
 
-    // In production, submit transaction
-    return wrapAsync(async () => {
-      throw new Error(
-        "Transaction submission not implemented - requires wallet/signer integration"
-      );
+    // Use operations to submit transaction
+    const result = await operations.sellShares(
+      params.marketId,
+      params.amount,
+      params.isYes,
+      params.minRefund,
+      this.config.contractAddress,
+      this.config.contractProviders
+    );
+
+    if (!result.success) return result;
+
+    return success({
+      refund: result.data.refund,
+      sharesSold: params.amount,
     });
   }
 
   /**
    * Resolve a market with final outcome
    *
-   * NOTE: Requires wallet/signer integration. Only market creator can resolve.
+   * Requires contractProviders. Only market creator can resolve.
    *
    * @param marketId - Market to resolve
    * @param outcome - True if YES won, false if NO won
@@ -625,6 +681,14 @@ export class TimbearClient {
     marketId: bigint,
     outcome: boolean
   ): Promise<Result<void>> {
+    if (!this.config.contractProviders || !this.config.contractAddress) {
+      return failure(
+        new NetworkError(
+          "Contract providers and address required for write operations"
+        )
+      );
+    }
+
     const marketResult = await this.getMarket(marketId);
     if (!marketResult.success) return marketResult;
 
@@ -633,22 +697,34 @@ export class TimbearClient {
       return failure(new MarketAlreadyResolvedError(marketId));
     }
 
-    return wrapAsync(async () => {
-      throw new Error(
-        "Transaction submission not implemented - requires wallet/signer integration"
-      );
-    });
+    const result = await operations.resolveMarket(
+      marketId,
+      outcome,
+      this.config.contractAddress,
+      this.config.contractProviders
+    );
+
+    if (!result.success) return result;
+    return success(undefined);
   }
 
   /**
    * Claim winnings from resolved market
    *
-   * NOTE: Requires wallet/signer integration.
+   * Requires contractProviders to be configured.
    *
    * @param marketId - Market to claim from
    * @returns Amount claimed
    */
   async claimWinnings(marketId: bigint): Promise<Result<bigint>> {
+    if (!this.config.contractProviders || !this.config.contractAddress) {
+      return failure(
+        new NetworkError(
+          "Contract providers and address required for write operations"
+        )
+      );
+    }
+
     const marketResult = await this.getMarket(marketId);
     if (!marketResult.success) return marketResult;
 
@@ -657,39 +733,65 @@ export class TimbearClient {
       return failure(new TimbearError("Market not yet resolved"));
     }
 
-    return wrapAsync(async () => {
-      throw new Error(
-        "Transaction submission not implemented - requires wallet/signer integration"
-      );
-    });
+    const result = await operations.claimWinnings(
+      marketId,
+      this.config.contractAddress,
+      this.config.contractProviders
+    );
+
+    if (!result.success) return result;
+    return success(result.data.amount);
   }
 
   /**
    * Pause or unpause the contract (admin only)
    *
-   * NOTE: Requires wallet/signer integration.
+   * Requires contractProviders to be configured.
    */
   async setPaused(paused: boolean): Promise<Result<void>> {
-    return wrapAsync(async () => {
-      throw new Error(
-        "Transaction submission not implemented - requires wallet/signer integration"
+    if (!this.config.contractProviders || !this.config.contractAddress) {
+      return failure(
+        new NetworkError(
+          "Contract providers and address required for write operations"
+        )
       );
-    });
+    }
+
+    const result = await operations.setPaused(
+      paused,
+      this.config.contractAddress,
+      this.config.contractProviders
+    );
+
+    if (!result.success) return result;
+    return success(undefined);
   }
 
   /**
    * Set new admin address (admin only)
    *
-   * NOTE: Requires wallet/signer integration.
+   * Requires contractProviders to be configured.
    */
   async setAdmin(newAdminPublicKey: Uint8Array): Promise<Result<void>> {
-    const key = toZswapPublicKey(newAdminPublicKey);
-
-    return wrapAsync(async () => {
-      throw new Error(
-        "Transaction submission not implemented - requires wallet/signer integration"
+    if (!this.config.contractProviders || !this.config.contractAddress) {
+      return failure(
+        new NetworkError(
+          "Contract providers and address required for write operations"
+        )
       );
-    });
+    }
+
+    const key = toZswapPublicKey(newAdminPublicKey);
+    const hexAddress = Buffer.from(key.bytes).toString("hex");
+
+    const result = await operations.setAdmin(
+      hexAddress,
+      this.config.contractAddress,
+      this.config.contractProviders
+    );
+
+    if (!result.success) return result;
+    return success(undefined);
   }
 }
 

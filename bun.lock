@@ -5,6 +5,7 @@
       "name": "london-hackathon",
       "dependencies": {
         "@midnight-ntwrk/compact-runtime": "^0.9.0",
+        "@midnight-ntwrk/midnight-js-contracts": "^3.0.0-alpha.3",
         "@midnight-ntwrk/midnight-js-network-id": "^3.0.0-alpha.3",
         "@midnight-ntwrk/midnight-js-types": "^3.0.0-alpha.3",
       },
@@ -19,11 +20,17 @@
   "packages": {
     "@midnight-ntwrk/compact-runtime": ["@midnight-ntwrk/compact-runtime@0.9.0", "", { "dependencies": { "@midnight-ntwrk/onchain-runtime": "^0.3.0", "@types/object-inspect": "^1.8.1", "object-inspect": "^1.12.3" } }, "sha512-Dsms+SWRWlaTIay4SO7ITxTJvo8lgEKkMss+dQnIZDnEoCEO5lHTSj4TckBAvyYSWm4KElN3tir/MVm5hHgfDA=="],
 
+    "@midnight-ntwrk/midnight-js-contracts": ["@midnight-ntwrk/midnight-js-contracts@3.0.0-alpha.3", "", { "dependencies": { "@midnight-ntwrk/midnight-js-network-id": "3.0.0-alpha.3", "@midnight-ntwrk/midnight-js-types": "3.0.0-alpha.3", "@midnight-ntwrk/midnight-js-utils": "3.0.0-alpha.3" } }, "sha512-fP72jBhDUBvTWDpmsPc1CzPFjMv/GerkVCC5hnuiC4OJdtoDSMGtCgv0Squ830LQmui8cq513voGl6UFdlUSlA=="],
+
     "@midnight-ntwrk/midnight-js-network-id": ["@midnight-ntwrk/midnight-js-network-id@3.0.0-alpha.3", "", {}, "sha512-/z29ZIDbnXFoKWnryv6J5bvNyXVXFdo8bZPIz+zTDKcWZhaedJpDxUMjcuCmJr0JOMXo3shtY1Xj/6DT/JQhpg=="],
 
     "@midnight-ntwrk/midnight-js-types": ["@midnight-ntwrk/midnight-js-types@3.0.0-alpha.3", "", { "dependencies": { "rxjs": "^7.5.0" } }, "sha512-yisLKCQ5FWlJZFFPMc3D75ibPo3g9b/WPncU8rw81YsGoxRN7RadY0FJS7psTLlhxPazrQ2B4A2s5OXEs7555w=="],
 
+    "@midnight-ntwrk/midnight-js-utils": ["@midnight-ntwrk/midnight-js-utils@3.0.0-alpha.3", "", { "dependencies": { "@midnight-ntwrk/midnight-js-network-id": "3.0.0-alpha.3", "@scure/base": "^2.0.0" } }, "sha512-NAyDsolUm7FpQvjlAS5YBI6vgpcuLqh25rCoJ6cGYgekacd9GTmOXOGIqXbrfAchLXXF+tq+4RkICr+WkOQHVA=="],
+
     "@midnight-ntwrk/onchain-runtime": ["@midnight-ntwrk/onchain-runtime@0.3.0", "", {}, "sha512-vZWPoz7MhXO5UgWZET50g7APOcT5dbAfADDcrSreeOagV8lj7JJzlnYIIhrcUaMOv+NHWxPaUcJUYUkmu9LoTA=="],
+
+    "@scure/base": ["@scure/base@2.0.0", "", {}, "sha512-3E1kpuZginKkek01ovG8krQ0Z44E3DHPjc5S2rjJw9lZn3KSQOs8S7wqikF/AH7iRanHypj85uGyxk0XAyC37w=="],
 
     "@types/bun": ["@types/bun@1.3.2", "", { "dependencies": { "bun-types": "1.3.2" } }, "sha512-t15P7k5UIgHKkxwnMNkJbWlh/617rkDGEdSsDbu+qNHTaz9SKf7aC8fiIlUdD5RPpH6GEkP0cK7WlvmrEBRtWg=="],
 

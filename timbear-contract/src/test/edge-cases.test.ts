@@ -175,7 +175,7 @@ describe("Level 9: Economic Invariants", () => {
 
     // Each cost should be greater than or equal to the previous
     for (let i = 1; i < costs.length; i++) {
-      expect(costs[i]).toBeGreaterThanOrEqual(costs[i - 1]);
+      expect(costs[i]).toBeGreaterThanOrEqual(costs[i - 1] as any);
     }
   });
 
@@ -441,7 +441,7 @@ describe("Level 9: Full Lifecycle Stress Test", () => {
 
     // Resolve all with alternating outcomes
     for (let i = 0; i < markets.length; i++) {
-      simulator.resolveMarket(markets[i], i % 2 === 0);
+      simulator.resolveMarket(markets[i] as any, i % 2 === 0);
     }
 
     // Claim from all
